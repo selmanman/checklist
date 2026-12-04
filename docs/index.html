@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07070d">
+<title>Checklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, minimal, gece. IDEA: karanlıkta parlayan bir neon tabela listesi.
+   PICTURE: liste kendisi; işaretlenen madde neon gibi yanar. COLOUR: gece moru zemin, cyan vurgu, pembe ikincil.
+   TYPE: Sora. LAYOUT: tek sütun, üstte liste sekmeleri, altta ilerleme ve maddeler, en altta küçük şablon alanı. */
+:root{color-scheme:dark;--bg:#07070d;--panel:#0f0f1a;--line:#1f1f33;--ink:#e9e9f5;--dim:#8a8aa8;--neo:#3cf2ff;--pink:#ff4fd8;--glow:0 0 6px rgba(60,242,255,.55),0 0 18px rgba(60,242,255,.25)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,rgba(255,79,216,.10),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(60,242,255,.08),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--neo);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.gate{position:fixed;inset:0;display:grid;place-items:center;padding:24px;z-index:10;background:var(--bg)}
+.gbox{width:min(340px,100%);text-align:center}
+.logo{font-weight:700;font-size:40px;letter-spacing:.02em;margin:0 0 6px;color:#fff;text-shadow:0 0 8px var(--neo),0 0 24px rgba(60,242,255,.5)}
+.gbox p{color:var(--dim);margin:0 0 28px;font-size:14px}
+.pw{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-size:16px;text-align:center;letter-spacing:.2em;transition:border-color .2s,box-shadow .2s}
+.pw:focus{outline:none;border-color:var(--neo);box-shadow:var(--glow)}
+.gbtn{margin-top:12px;width:100%;height:48px;border-radius:14px;border:1px solid var(--neo);background:transparent;color:var(--neo);font-weight:600;transition:box-shadow .2s,background .2s}
+.gbtn:hover{box-shadow:var(--glow);background:rgba(60,242,255,.06)}
+.err{color:var(--pink);font-size:13px;min-height:20px;margin-top:10px}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+</style>
+<div class="gate" id="gate">
+  <form class="gbox" id="gform" autocomplete="off">
+    <h1 class="logo">checklist</h1>
+    <p>Devam etmek için şifreyi gir</p>
+    <input class="pw" id="pw" type="password" placeholder="••••••" aria-label="Şifre" autofocus>
+    <button class="gbtn" type="submit">Giriş</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+</div>
+
+<style>
+.app{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand{font-weight:700;font-size:22px;margin:0;color:#fff;text-shadow:0 0 8px rgba(60,242,255,.7)}
+.who{font-size:13px;font-weight:400;color:var(--pink);text-shadow:0 0 8px rgba(255,79,216,.5);margin-left:8px}
+.ghost{height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:14px}
+.ghost:hover{color:var(--ink);border-color:#33335a}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--dim);font-size:14px;transition:all .2s}
+.tab.on{color:var(--neo);border-color:var(--neo);box-shadow:var(--glow)}
+.tab.add{color:var(--pink);border-style:dashed}
+</style>
+<main class="app" id="app" hidden>
+  <div class="top">
+    <h1 class="brand">checklist<span class="who" id="who"></span></h1>
+    <button class="ghost" id="lock" type="button">Kilitle</button>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Listeler"></nav>
+
+<style>
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),transparent),var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 18px;margin-top:6px}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.title{font-size:clamp(26px,6vw,34px);font-weight:700;line-height:1.1;margin:0;overflow-wrap:anywhere}
+.count{color:var(--dim);font-size:14px;white-space:nowrap}
+.bar{height:4px;border-radius:4px;background:var(--line);margin:14px 0 8px;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--neo),var(--pink));box-shadow:0 0 10px var(--neo);transition:width .35s ease}
+.done-msg{font-size:13px;color:var(--pink);min-height:20px;text-shadow:0 0 8px rgba(255,79,216,.6)}
+ul{list-style:none;margin:6px 0 0;padding:0}
+.it{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.it:last-child{border-bottom:0}
+.chk{flex:1;display:flex;align-items:center;gap:14px;min-height:56px;padding:6px 2px;background:none;border:0;text-align:left;font-size:17px}
+.box{flex:none;width:24px;height:24px;border-radius:8px;border:1.5px solid #3a3a5c;display:grid;place-items:center;transition:all .2s}
+.box svg{width:14px;height:14px;opacity:0;transition:opacity .2s}
+.it.ok .box{border-color:var(--neo);background:rgba(60,242,255,.12);box-shadow:var(--glow)}
+.it.ok .box svg{opacity:1}
+.it.ok .lbl{color:var(--dim);text-decoration:line-through;text-decoration-color:rgba(60,242,255,.5)}
+.del{flex:none;width:40px;height:40px;border-radius:10px;border:0;background:none;color:#4a4a6a;font-size:20px;line-height:1}
+.del:hover{color:var(--pink)}
+.empty{color:var(--dim);font-size:14px;padding:18px 0}
+.addrow{display:flex;gap:8px;margin-top:14px}
+.in{flex:1;width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
+textarea.in{height:auto;min-height:180px;padding:12px 14px;resize:vertical;line-height:1.6}
+.in:focus{outline:none;border-color:var(--neo);box-shadow:var(--glow)}
+.plus{flex:none;width:48px;height:48px;border-radius:12px;border:1px solid var(--neo);background:transparent;color:var(--neo);font-size:22px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.acts .sp{flex:1}
+.ghost.warn:hover{color:var(--pink);border-color:var(--pink)}
+</style>
+  <section class="card" id="card" aria-live="polite"></section>
+  <div class="acts" id="acts">
+    <button class="ghost" id="reset" type="button">İşaretleri sıfırla</button>
+    <button class="ghost" id="saveTpl" type="button">Şablon olarak kaydet</button>
+    <span class="sp"></span>
+    <button class="ghost warn" id="dellist" type="button">Listeyi sil</button>
+  </div>
+
+<style>
+.tpl{margin-top:28px;padding-top:14px;border-top:1px dashed var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tpl small{color:var(--dim);font-size:13px;margin-right:4px}
+.chip{height:34px;padding:0 12px;border-radius:999px;border:1px solid #2a2a44;background:transparent;color:var(--dim);font-size:13px;transition:all .2s}
+.chip:hover{color:var(--pink);border-color:var(--pink);box-shadow:0 0 10px rgba(255,79,216,.3)}
+.chip.edit{border-style:dashed}
+.foot{margin-top:18px;display:flex;justify-content:center}
+.link{background:none;border:0;color:#55557a;font-size:12px;padding:8px;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--dim)}
+</style>
+  <div class="tpl" id="tpl"></div>
+  <div class="foot"><button class="link" id="backup" type="button">Yedekle / başka cihaza taşı</button></div>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(3,3,8,.72);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;z-index:20;overflow-y:auto}
+.mbox{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin:auto}
+.mbox h2{margin:0 0 12px;font-size:18px}
+.mbox p{margin:0 0 14px;color:var(--dim);font-size:14px}
+.mbox label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
+.mrow{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.mrow .sp{flex:1}
+.pri{height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--neo);background:rgba(60,242,255,.08);color:var(--neo);font-weight:600}
+.pri.danger{border-color:var(--pink);color:var(--pink);background:rgba(255,79,216,.08)}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);min-height:52px}
+.tl li:last-child{border-bottom:0}
+.tl .nm{flex:1;overflow-wrap:anywhere}
+.tl .nm small{display:block;color:var(--dim);font-size:12px}
+.note{font-size:13px;color:var(--pink);min-height:18px;margin-top:8px}
+</style>
+<div class="modal" id="modal" hidden>
+  <form class="mbox" id="mbox"></form>
+</div>
+
+<script>
+{
+// Şifre → kişi alanı. Her şifre kendi listelerini ve şablonlarını ayrı tutar.
+const PROFILES={
+  ebirar:{label:'',presets:[
+    {name:'Dres',items:['Kulaklık','PC','PC kablosu','İlaç','Kitap','Kalemlik','Diyet menüsü','Suluk']},
+    {name:'Nöbo',items:['Şarj cihazı','Suluk','Kahve','Diyet menüsü','Temiz çarşaf','Yedek kıyafet','Kulaklık']}
+  ]},
+  seliman:{label:'',presets:[]}
+};
+const AUTH='neon-checklist-auth';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const toItems=a=>a.map(t=>({id:uid(),t,ok:false}));
+
+let who=null,state=null;
+const key=()=>'neon-checklist-v2-'+who;
+const save=()=>store.set(key(),JSON.stringify(state));
+const cur=()=>state.lists.find(l=>l.id===state.cur)||state.lists[0];
+
+function load(p){
+  who=p; let s=null;
+  try{s=JSON.parse(store.get(key()))}catch(e){}
+  if(!s&&p==='ebirar'){ // eski sürümden kalan listeleri taşı
+    try{const old=JSON.parse(store.get('neon-checklist-v1'));if(old&&Array.isArray(old.lists))s={cur:old.cur,lists:old.lists}}catch(e){}
+  }
+  if(!s||!Array.isArray(s.lists)){
+    const pr=PROFILES[p].presets;
+    s={lists:pr.slice(0,1).map(t=>({id:uid(),name:t.name,items:toItems(t.items)}))};
+    s.cur=s.lists[0]?.id;
+  }
+  if(!Array.isArray(s.templates)) s.templates=PROFILES[p].presets.map(t=>({id:uid(),name:t.name,items:[...t.items]}));
+  state=s; save();
+}
+
+const check='<svg viewBox="0 0 16 16" fill="none" stroke="#3cf2ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+
+function renderTabs(){
+  const c=cur();
+  $('#tabs').innerHTML=state.lists.map(l=>`<button type="button" class="tab${c&&l.id===c.id?' on':''}" data-id="${esc(l.id)}">${esc(l.name)}</button>`).join('')+
+    `<button type="button" class="tab add" data-new="1">+ Yeni liste</button>`;
+}
+function renderCard(){
+  const l=cur();
+  $('#acts').hidden=!l;
+  if(!l){$('#card').innerHTML='<p class="empty">Hiç liste yok. Yukarıdan yeni liste aç ya da aşağıdaki şablonlardan birini seç.</p>';return}
+  const n=l.items.length,d=l.items.filter(i=>i.ok).length,pct=n?Math.round(d/n*100):0;
+  $('#card').innerHTML=`
+    <div class="head"><h2 class="title">${esc(l.name)}</h2><span class="count">${d} / ${n}</span></div>
+    <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+    <div class="done-msg">${n&&d===n?'Hepsi tamam ✓':''}</div>
+    ${n?`<ul>${l.items.map(i=>`<li class="it${i.ok?' ok':''}" data-id="${esc(i.id)}">
+      <button type="button" class="chk" aria-pressed="${i.ok}"><span class="box">${check}</span><span class="lbl">${esc(i.t)}</span></button>
+      <button type="button" class="del" aria-label="${esc(i.t)} sil">×</button></li>`).join('')}</ul>`:'<p class="empty">Bu liste boş. Aşağıdan madde ekle.</p>'}
+    <form class="addrow" id="addform"><input class="in" id="newitem" placeholder="Madde ekle…" aria-label="Yeni madde" enterkeyhint="done"><button class="plus" type="submit" aria-label="Ekle">+</button></form>`;
+}
+function renderTpl(){
+  $('#tpl').innerHTML='<small>Şablonlar</small>'+
+    state.templates.map(t=>`<button type="button" class="chip" data-t="${esc(t.id)}">+ ${esc(t.name)}</button>`).join('')+
+    `<button type="button" class="chip edit" data-manage="1">Düzenle</button>`;
+}
+const render=()=>{renderTabs();renderCard();renderTpl()};
+
+// ---- Giriş ----
+function enter(p){ load(p); $('#who').textContent=PROFILES[p].label?' · '+PROFILES[p].label:''; $('#gate').hidden=true; $('#app').hidden=false; render(); }
+const saved=store.get(AUTH); if(saved&&PROFILES[saved]) enter(saved);
+$('#gform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const p=$('#pw').value.trim().toLowerCase();
+  if(PROFILES[p]){store.set(AUTH,p);$('#err').textContent='';enter(p)}
+  else{$('#err').textContent='Şifre yanlış';const b=$('.gbox');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');$('#pw').select()}
+});
+$('#lock').addEventListener('click',()=>{store.del(AUTH);who=null;state=null;$('#pw').value='';$('#app').hidden=true;$('#gate').hidden=false;$('#pw').focus()});
+
+// ---- Listeler ----
+$('#tabs').addEventListener('click',e=>{
+  const t=e.target.closest('.tab'); if(!t) return;
+  if(t.dataset.new){
+    sheet(`<h2>Yeni liste</h2><label for="f1">Liste adı</label><input class="in" id="f1" required>`+btns('Oluştur'),()=>{
+      const v=$('#f1').value.trim(); if(!v) return false;
+      const id=uid(); state.lists.push({id,name:v,items:[]}); state.cur=id; save(); render();
+      setTimeout(()=>$('#newitem')?.focus(),50);
+    },'#f1'); return;
+  }
+  state.cur=t.dataset.id; save(); render();
+});
+$('#card').addEventListener('click',e=>{
+  const li=e.target.closest('.it'); if(!li) return;
+  const l=cur(), i=l.items.find(x=>x.id===li.dataset.id); if(!i) return;
+  if(e.target.closest('.del')) l.items=l.items.filter(x=>x!==i);
+  else if(e.target.closest('.chk')) i.ok=!i.ok;
+  save(); renderCard();
+});
+$('#card').addEventListener('submit',e=>{
+  e.preventDefault(); const v=$('#newitem').value.trim(); if(!v) return;
+  cur().items.push({id:uid(),t:v,ok:false}); save(); renderCard(); $('#newitem').focus();
+});
+$('#reset').addEventListener('click',()=>{cur().items.forEach(i=>i.ok=false);save();renderCard()});
+$('#dellist').addEventListener('click',()=>{
+  const l=cur();
+  sheet(`<h2>Listeyi sil</h2><p>“${esc(l.name)}” listesi silinsin mi? Şablonu varsa şablon kalır.</p>`+btns('Sil',true),()=>{
+    state.lists=state.lists.filter(x=>x!==l); state.cur=state.lists[0]?.id; save(); render();
+  });
+});
+$('#saveTpl').addEventListener('click',()=>{
+  const l=cur(); const ex=state.templates.find(t=>t.name.toLowerCase()===l.name.toLowerCase());
+  sheet(`<h2>Şablon olarak kaydet</h2><p>${ex?`“${esc(ex.name)}” şablonu bu listenin maddeleriyle güncellenecek.`:`Bu listenin maddeleri yeni bir şablon olarak kaydedilecek.`}</p>
+    <label for="f1">Şablon adı</label><input class="in" id="f1" value="${esc(l.name)}">`+btns('Kaydet'),()=>{
+    const name=$('#f1').value.trim(); if(!name) return false;
+    const items=l.items.map(i=>i.t);
+    const t=state.templates.find(t=>t.name.toLowerCase()===name.toLowerCase());
+    if(t){t.name=name;t.items=items}else state.templates.push({id:uid(),name,items});
+    save(); renderTpl();
+  },'#f1');
+});
+
+// ---- Şablonlar ----
+$('#tpl').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b) return;
+  if(b.dataset.manage){manage();return}
+  const t=state.templates.find(x=>x.id===b.dataset.t); if(!t) return;
+  const id=uid(); state.lists.push({id,name:t.name,items:toItems(t.items)}); state.cur=id; save(); render();
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+function manage(){
+  sheet(`<h2>Şablonlar</h2>
+    ${state.templates.length?`<ul class="tl">${state.templates.map(t=>`<li><span class="nm">${esc(t.name)}<small>${t.items.length} madde</small></span>
+      <button type="button" class="ghost" data-ed="${esc(t.id)}">Düzenle</button></li>`).join('')}</ul>`:'<p>Henüz şablon yok.</p>'}
+    <div class="mrow"><button type="button" class="ghost" data-close>Kapat</button><span class="sp"></span><button type="button" class="pri" data-ed="new">+ Yeni şablon</button></div>`,null);
+  $('#mbox').onclick=e=>{const b=e.target.closest('[data-ed]'); if(b) editTpl(b.dataset.ed)};
+}
+function editTpl(id){
+  const t=id==='new'?{name:'',items:[]}:state.templates.find(x=>x.id===id);
+  sheet(`<h2>${id==='new'?'Yeni şablon':'Şablonu düzenle'}</h2>
+    <label for="f1">Şablon adı</label><input class="in" id="f1" value="${esc(t.name)}" required>
+    <label for="f2">Maddeler (her satıra bir tane)</label><textarea class="in" id="f2">${esc(t.items.join('\n'))}</textarea>
+    <div class="mrow">${id!=='new'?'<button type="button" class="ghost warn" id="tdel">Sil</button>':''}<span class="sp"></span>
+    <button type="button" class="ghost" id="tback">Geri</button><button class="pri" type="submit">Kaydet</button></div>`,()=>{
+    const name=$('#f1').value.trim(); if(!name){$('#f1').focus();return false}
+    const items=$('#f2').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    if(id==='new') state.templates.push({id:uid(),name,items}); else {t.name=name;t.items=items}
+    save(); renderTpl(); manage(); return false;
+  },'#f1');
+  $('#tback').onclick=manage;
+  if($('#tdel')) $('#tdel').onclick=()=>{state.templates=state.templates.filter(x=>x!==t);save();renderTpl();manage()};
+}
+
+// ---- Yedekle / taşı ----
+$('#backup').addEventListener('click',()=>{
+  const code=btoa(unescape(encodeURIComponent(JSON.stringify({lists:state.lists,templates:state.templates}))));
+  sheet(`<h2>Yedekle / başka cihaza taşı</h2>
+    <p>Bu kodu kopyala, diğer cihazda aynı şifreyle girip buraya yapıştır. Oradaki listeler ve şablonlar bununla değişir.</p>
+    <textarea class="in" id="f2" style="min-height:120px;font-size:12px">${esc(code)}</textarea>
+    <div class="note" id="bn"></div>
+    <div class="mrow"><button type="button" class="ghost" id="bcopy">Kopyala</button><span class="sp"></span>
+    <button type="button" class="ghost" data-close>Kapat</button><button class="pri" type="submit">Bu kodu yükle</button></div>`,()=>{
+    try{
+      const d=JSON.parse(decodeURIComponent(escape(atob($('#f2').value.trim()))));
+      if(!Array.isArray(d.lists)||!Array.isArray(d.templates)) throw 0;
+      state.lists=d.lists; state.templates=d.templates; state.cur=d.lists[0]?.id; save(); render();
+    }catch(e){$('#bn').textContent='Kod okunamadı, tamamını kopyaladığından emin ol.';return false}
+  });
+  $('#bcopy').onclick=async()=>{const ta=$('#f2');try{await navigator.clipboard.writeText(ta.value);$('#bn').textContent='Kopyalandı'}catch(e){ta.select();$('#bn').textContent='Kod seçildi, kopyalayabilirsin'}};
+});
+
+// ---- Pencere ----
+let onOk=null;
+const btns=(ok,danger)=>`<div class="mrow"><button type="button" class="ghost" data-close>Vazgeç</button><button class="pri${danger?' danger':''}" type="submit">${ok}</button></div>`;
+function sheet(html,cb,focus){
+  $('#mbox').onclick=null; $('#mbox').innerHTML=html; onOk=cb; $('#modal').hidden=false;
+  ($(focus||'#mbox .pri')||$('#mbox button'))?.focus();
+}
+const closeM=()=>{$('#modal').hidden=true;onOk=null};
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeM()});
+$('#mbox').addEventListener('submit',e=>{
+  e.preventDefault(); const cb=onOk; if(!cb){closeM();return}
+  if(cb()!==false) closeM();
+});
+}
+</script>
+</body>
+</html>
